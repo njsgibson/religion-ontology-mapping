@@ -149,3 +149,18 @@
 * **Challenge:** Hardcoding status flags risks ingesting dead concepts or crashing the script when it requests labels for nodes that do not exist in the isolated Topical memory graph.
 * **Decision:** The extraction script dynamically parses `rdfs:comment` to detect "deprecated" flags. Furthermore, lateral discovery implicitly drops any candidate that lacks a `skos:prefLabel` in the local memory graph.
 * **Rationale:** This creates a self-healing extraction loop. Deprecated legacy nodes are successfully flagged for downstream SSSOM rejection, and out-of-scope cross-facet concepts are silently ignored, maintaining strict topical purity without crashing the pipeline.
+
+### 2026-05-09: Transition to Dual Node/Edge Relational Architecture
+* **Context:** Flattening graph data into a single 15-column table forced complex relationships into pipe-separated strings and failed to adequately capture the edge metadata required for downstream harmonization.
+* **Decision:** Replaced the single-table approach with a standardized relational architecture: a 15-column Node table defining concepts, and a 13-column Edge table defining relationships.
+* **Reasoning:** Separating nodes from edges aligns the pipeline natively with graph architecture and SSSOM mapping standards. It allows us to explicitly track crosswalks, broader/narrower hierarchies, and lateral associations independently without losing structural fidelity.
+
+### 2026-05-09: Reversal on Internal Associative Links
+* **Context:** A previous architectural decision (2026-03-12) dictated that internal lateral links (like `skos:related`) should be discarded from the primary extraction to keep the single CSV clean, using them only for ephemeral discovery.
+* **Decision:** This decision is reversed. Scripts must now extract all explicit relational assertions—including lateral and associative links—directly into the Edge table.
+* **Reasoning:** The shift to a dual-table architecture means we can now capture the complete native graph structure without cluttering the primary Node definitions. While we still refuse to *crawl* down lateral links during extraction to prevent semantic drift, recording the edge preserves the source's full structural intent for downstream analysts.
+
+### 2026-05-09: Strict Enforcement of SSSOM Provenance
+* **Context:** The Simple Standard for Sharing Ontology Mappings (SSSOM) requires strict provenance detailing the intellectual origin of a mapping. Initial scripts lacked the capacity to distinguish between native source assertions and pipeline-inferred hierarchies.
+* **Decision:** Expanded the Edge schema to 13 columns to include `Mapping_Provider`, `Author_ID`, and `Mapping_Tool`. Native Linked Open Data links assert the host institution's ROR ID as the provider.
+* **Reasoning:** Explicitly attributing native LOD links to their host institutions versus logging pipeline-inferred links (using `semapv:StructuralMatching` and the developer's ORCiD) eliminates data provenance gaps and ensures accountability for future harmonization.

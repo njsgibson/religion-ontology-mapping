@@ -1,8 +1,17 @@
+# Core Data Engineering
 pandas
+
+# API & Web Scraping
 requests
+beautifulsoup4
+
+# RDF & Document Parsing
+rdflib
+python-docx
+
+# Concept Categorization
 google-genai
+
+# Environment & Execution
 python-dotenv
-streamlit
-streamlit-keyup
-nltk
-plotly
+ipykernel

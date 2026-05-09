@@ -1,18 +1,31 @@
 Column_Name,Data_Type,Definition,Permissible_Values,Examples,Pipeline_Layer
-Source_System,String,The human-readable name of the originating ontology or database.,,SNOMED CT | LOINC,all
-Primary_Label,String,The preferred human-readable display name of the concept in English.,,Pastoral care Hospital Progress note,all
-CURIE,String,Compact URI formatted strictly as PREFIX:ID. Prefix must exist in source_registry.csv.,,SNOMED:105390002,all
-Formal_Label,String,"The Fully Specified Name (FSN), if one exists.",,Religious affiliation (observable entity),all
-Concept_Type,Categorical String,The W3C Representational Semantics defining the structural role of the node.,"skos:Concept | owl:Class (Primitive) | owl:Class (Fully Defined) | owl:Property | skos:Collection",skos:Concept,all
-Hierarchy_Path,String,A breadcrumb trail mapping the concept's lineage separated by ' > '.,,Religion and philosophy > Belief > Catholicism,all
-Synonyms,String,Alternative labels or abbreviations separated by a pipe (' | ').,,Roman Catholic | RCC,all
-Description,String,A textual definition scope note or exact survey question text.,,A demographic group representing adherents to the Catholic Church.,all
-Parent_IDs,String,Local Concept IDs of immediate parents separated by a pipe (' | ').,,1400009 | LP74253-3,all
-Concept_ID,String,The raw local alphanumeric identifier assigned by the source system.,,dg2015060124,all
-URI,String (URL),The globally unique resolvable Uniform Resource Identifier. Used as primary key for deduplication.,,http://snomed.info/id/105390002,all
-Has_Translation,String,Boolean flag indicating if the source API contains non-English designations.,yes | [blank],yes,all
-Status,String,The current lifecycle state of the concept within the source system.,,active | deprecated | retired,all
-Crosswalks,String,"Pre-existing mapping links to other ontologies (e.g., skos:exactMatch, owl:sameAs, or text-based mapping notes). Separated by a pipe (' | ').",,"http://vocab.getty.edu/aat/300073711 | LC: identical",all
-Extraction_Date,Datetime String,Local system timestamp when the Python ingestion script generated the row (YYYY-MM-DD HH:MM:SS).,,2026-03-11 14:30:00,all
+Source_System,String,"The human-readable name of the originating ontology, taxonomy, thesaurus, or database.",,SNOMED CT | AFSET,node_all
+Primary_Label,String,The preferred human-readable display name of the concept in English.,,Pastoral care Hospital Progress note,node_all
+CURIE,String,Compact URI formatted strictly as PREFIX:ID. Prefix must exist in source_registry.csv.,,SNOMED:105390002,node_all
+Formal_Label,String,"The Fully Specified Name (FSN), if one exists.",,Religious affiliation (observable entity),node_all
+Concept_Type,Categorical String,The W3C Representational Semantics defining the structural role of the node.,"skos:Concept | owl:Class (Primitive) | owl:Class (Fully Defined) | owl:Property | skos:Collection",skos:Concept,node_all
+Hierarchy_Path,String,A breadcrumb trail mapping the concept's lineage separated by ' > '.,,Religion and philosophy > Belief > Catholicism,node_all
+Synonyms,String,Alternative labels or abbreviations separated by a pipe (' | ').,,Roman Catholic | RCC,node_all
+Description,String,A textual definition scope note or exact survey question text.,,A demographic group representing adherents to the Catholic Church.,node_all
+Parent_IDs,String,Local Concept IDs of immediate parents separated by a pipe (' | ').,,300195679 | 300220519,node_all
+Concept_ID,String,The raw local alphanumeric identifier assigned by the source system.,,dg2015060124,node_all
+URI,String (URL),The globally unique resolvable Uniform Resource Identifier. Used as primary key for deduplication.,,http://snomed.info/id/105390002,node_all
+Has_Translation,String,Boolean flag indicating if the source API contains non-English designations.,yes,yes,node_all
+Status,String,The current lifecycle state of the concept within the source system.,active | deprecated | retired,active,node_all
+Source_Version,String,The release version of the source ontology.,,,node_all
+Extraction_Date,Datetime String,Local system timestamp when the Python ingestion script generated the row (YYYY-MM-DD HH:MM:SS).,,2026-03-11 14:30:00,node_all
 working_category,Categorical String,The semantic classification within the domain of religion.,identities | beliefs | practices | buildings | communities | occupations | material | religious other | non-religious,practices,processed only
-review_status,Categorical String,The data lifecycle state of the concept.,Human Reviewed | Pending API...,Human Reviewed,processed only
+review_status,Categorical String,The data lifecycle state of the concept.,Human Reviewed | Pending API | Failed,Human Reviewed,processed only
+Subject_CURIE,String,The CURIE of the subject node.,,SNOMED:105390002,edge_all
+Subject_Label,String,The primary human-readable label of the subject node.,,Pastoral care Hospital Progress note,edge_all
+Predicate_ID,String,The SSSOM relational predicate defining the edge.,"skos:broader | skos:narrower | skos:related | skos:exactMatch | skos:closeMatch | skos:broadMatch | skos:narrowMatch | owl:sameAs | mads:hasCloseExternalAuthority | meshv:narrowerConcept | meshv:relatedConcept | meshv:seeAlso",skos:exactMatch,edge_all
+Object_CURIE,String,The CURIE of the target concept.,,LCSH:sh85112549,edge_all
+Object_Label,String,The human-readable label of the target concept.,,Religion,edge_all
+Object_URI,String (URL),The globally unique resolvable URI of the target concept.,,http://id.loc.gov/authorities/subjects/sh85112549,edge_all
+Mapping_Justification,String,The SEMAPV code justifying the mapping extraction.,semapv:ManualMappingCuration | semapv:StructuralMatching | semapv:LogicalReasoning,semapv:ManualMappingCuration,edge_all
+Mapping_Tool,String,The name of the Python script or tool generating the mapping.,,ingest_AFSET_bulk.ipynb,edge_all
+Mapping_Provider,String,"The URI, ROR, or name of the organization, database, or authoritative body that asserts the mapping is true.",,https://ror.org/04p405e02,edge_all
+Author_ID,String,The ORCID or ROR of the mapping author.,,https://orcid.org/0000-0002-9778-3499,edge_all
+Mapping_Date,Datetime String,Local system date when the mapping was extracted (YYYY-MM-DD).,,2026-05-09,edge_all
+Mapping_Comment,String,Additional contextual notes regarding the mapping edge.,,,edge_all
+Subject_Source_Version,String,The release version of the source ontology.,,2026-01-INT,edge_all
