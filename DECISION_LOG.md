@@ -125,3 +125,27 @@
 * **Context:** The strict structural filter (Gate 1) drops any LCSH node tagged as a `ComplexSubject` (e.g., pre-coordinated strings like "Prayer--Catholic Church") to prevent bibliographic and geographic noise from polluting the conceptual ontology. However, we discovered this creates a "purity trap": valid downstream concepts (like "Rosary") whose only upward paths route through a Complex Subject are completely blocked from ingestion.
 * **Decision:** We will maintain the strict structural block and accept the resulting data loss, rather than engineering a "permeable" BFS that crawls through complex nodes and attempts to clean the resulting path strings.
 * **Reasoning:** A core goal of this project is to build a clean, structurally sound conceptual framework. Attempting to dynamically parse and strip complex pre-coordinated strings introduces significant risk of accidentally ingesting the massive volume of geographic and methodological noise that LCSH is known for. We are explicitly prioritizing strict conceptual boundaries over exhaustive vocabulary coverage.
+
+### 2026-05-08: OCLC FAST: Targeted Ancestry Stitching (BFS)
+* **Context:** FAST retains the intense polyhierarchy of LCSH. Concepts frequently have dozens of overlapping, cross-disciplinary broader parents.
+* **Challenge:** When attempting to build a clean breadcrumb trail (`Hierarchy_Path`), standard upward shortest-path algorithms often return the quickest path to *any* root, frequently resulting in "orphan" contexts.
+* **Decision:** Implemented a Targeted Breadth-First Search (BFS) path-resolution algorithm. The BFS engine climbs upward, actively hunting for the explicit pre-calculated paths of the specific target seeds that initiated the crawl. 
+* **Rationale:** This mathematically guarantees that the constructed breadcrumb trail anchors the concept to its most relevant, domain-specific lineage, completely eliminating cross-disciplinary "scenic routes" in the final UI.
+
+### 2026-05-08: OCLC FAST: Retention of Pre-coordinated Topical Strings
+* **Context:** While FAST breaks apart cross-facet strings (e.g., separating "Religion" and "France"), it intentionally retains pre-coordinated *topical* subdivisions as unique URIs (e.g., `Buddhism--Rituals` or `God (Christianity)--Attributes`). 
+* **Challenge:** These compound strings can appear messy and counter-intuitive in a modern ontology. However, attempting to programmatically split them or block them based on the `--` delimiter would miss the many valid concepts that are structurally children of these pre-coordinated nodes.
+* **Decision:** Pre-coordinated topical strings are ingested unaltered as valid, unique concepts exactly as OCLC minted them. 
+* **Rationale:** Preserving the exact strings ensures that the URIs remain globally resolvable. Prioritizing structural graph integrity over aesthetic label purity ensures we do not accidentally orphan downstream hierarchies.
+
+### 2026-05-08: OCLC FAST: Ephemeral Lateral Discovery and Acceptance of Non-Exhaustiveness
+* **Context:** Because FAST lacks a unified upper ontology (there is no single `FAST:000001 Religion` root), dozens of valid concepts (e.g., "Baptists", "Economy of God") exist as isolated topological roots.
+* **Challenge:** If a concept is an isolated root, a downward crawl from a broader seed will never find it. The alternative--a brute-force lexical sweep of all 5.3 million concept triples for keywords--would introduce an unacceptable amount of semantic noise and false positives.
+* **Decision:** The pipeline uses an "ephemeral inbox" approach. It scans ingested concepts for lateral `skos:related` links, deduplicates them, and outputs net-new topical candidates for human review. Once major orphaned domains are identified and added as seeds, the ingestion is considered complete.
+* **Rationale:** This methodology explicitly accepts non-exhaustiveness. It prioritizes capturing a robust, representative core of the FAST graph via mathematically sound relationships rather than attempting a brittle, full-database keyword sweep that would pollute the Bronze Layer.
+
+### 2026-05-08: OCLC FAST: Dynamic Deprecation and Cross-Facet Artifact Handling
+* **Context:** FAST contains legacy string-based identifiers (e.g., `fst00800399`) and lateral links that point to facets we intentionally did not load (e.g., Form/Genre).
+* **Challenge:** Hardcoding status flags risks ingesting dead concepts or crashing the script when it requests labels for nodes that do not exist in the isolated Topical memory graph.
+* **Decision:** The extraction script dynamically parses `rdfs:comment` to detect "deprecated" flags. Furthermore, lateral discovery implicitly drops any candidate that lacks a `skos:prefLabel` in the local memory graph.
+* **Rationale:** This creates a self-healing extraction loop. Deprecated legacy nodes are successfully flagged for downstream SSSOM rejection, and out-of-scope cross-facet concepts are silently ignored, maintaining strict topical purity without crashing the pipeline.
