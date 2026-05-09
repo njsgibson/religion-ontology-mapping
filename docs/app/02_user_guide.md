@@ -8,6 +8,16 @@ This tool provides a tabular interface for you to search for and inspect concept
 * You may filter the dataset by selecting a **category** or **source**.
 * The filtered dataset includes URIs (where available) that you can click on to visit the source ontology's webpage for any given concept. 
 * Interact with the table settings (hover over the top right corner of the table) to change what columns are visible or to download as a CSV whatever is currently in view.
+
+### 1. Concept Search -- [GO](https://religion-ontology.streamlit.app/concept_search)
+This tool provides a tabular interface for you to search for and inspect concepts from across the integrated ontologies. As you type in the search box, it will directly query the consolidated dataset to match text strings across your specified fields, allowing you to isolate concepts of interest before downloading them or tracing them back to their source ontologies.
+
+* Query any or all of `Primary_Label` (by default), `Synonyms`, `Description`, `Hierarchy_Path`, or `Formal_Label` to find concepts containing terms of interest within the various source systems. The table will filter immediately as you type into it.
+* You may filter the dataset by selecting a **category** or **source**.
+* Check the box beside any row in the table to view its metadata in the **Concept Details** panel. This includes its full hierarchy path, description, broader (parent) and narrower (child) concepts, synonyms, and clickable URI and crosswalk URLs mapping it to external systems.
+* In the Concept Details panel, any listed **Broader Concepts** (parents) or **Narrower Concepts** (children) can be clicked on to update your search term and filter the table to concepts containing that specific term.
+* The filtered dataset includes URIs (where available) that you can click on to visit the source ontology's webpage for any given concept. 
+* Interact with the table settings (hover over the top right corner of the table) to change what columns are visible or to download as a CSV whatever is currently in view.
  
 ### 2. Concept Frequency Analyzer -- [GO](https://religion-ontology.streamlit.app/frequency_analyzer)
 This tool allows you to explore which terms and phrases are most salient within a chosen category. Rather than looking at the formal logical mapping, it uses a customizable Natural Language Processing (NLP) pipeline to analyze the linguistic patterns of the concepts' primary labels. 

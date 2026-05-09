@@ -7,6 +7,7 @@ import plotly.express as px
 from collections import Counter
 import re
 import nltk
+import urllib.parse
 from nltk.corpus import stopwords
 from nltk.stem import WordNetLemmatizer
 from pathlib import Path
@@ -176,10 +177,10 @@ def dataset_overview():
 
 def concept_search():
     st.header("Concept Search")
-    st.markdown("Search for specific terms across the aggregated dataset. Filter by source or conceptual category. Click on a row in the table below to view its full details.")
+    st.markdown("Search for specific terms across the aggregated dataset. Filter by source or conceptual category. Check the box to the to the left of the CURIE to view its full details.")
     st.markdown("<br>", unsafe_allow_html=True) 
     
-    required_cols = ['working_category', 'Source_System', 'Primary_Label', 'Synonyms', 'Description', 'Formal_Label', 'URI']
+    required_cols = ['working_category', 'Source_System', 'Primary_Label', 'Synonyms', 'Description', 'Formal_Label', 'URI', 'Concept_ID', 'Parent_IDs']
     missing_cols = [col for col in required_cols if col not in df.columns]
     if missing_cols:
         st.error(f"Critical Error: Missing required columns: {missing_cols}")
@@ -204,13 +205,16 @@ def concept_search():
     with top_dash_filters:
         st.markdown("### Search & Filters")
         
-        # Use nested columns to place labels beside the widgets.
-        # We use a 1-to-2.5 ratio so the inputs have plenty of room.
-        # A tiny bit of inline margin-top ensures the text vertically aligns with the box.
-        
         c_lbl1, c_inp1 = st.columns([1, 2.5])
         with c_lbl1: st.markdown("<div style='margin-top: 8px; font-size: 0.95em;'>search term</div>", unsafe_allow_html=True)
-        with c_inp1: search_term = st_keyup("search term", value="", label_visibility="collapsed")
+        with c_inp1: 
+            # Grab the search term from the URL query parameters if it exists
+            url_search = st.query_params.get("search", "")
+            search_term = st_keyup("search term", value=url_search, label_visibility="collapsed")
+            
+            # If the user starts typing manually, clear the URL parameter so it doesn't get stuck
+            if "search" in st.query_params and search_term != url_search:
+                st.query_params.clear()
         
         c_lbl2, c_inp2 = st.columns([1, 2.5])
         with c_lbl2: st.markdown("<div style='margin-top: 8px; font-size: 0.95em;'>search in</div>", unsafe_allow_html=True)
@@ -237,31 +241,63 @@ def concept_search():
             mask |= filtered_df[col].astype(str).str.lower().str.contains(search_lower, na=False)
         filtered_df = filtered_df[mask]
 
-    # --- 3. Render the Details Panel (Reading from the table's state) ---
+    # --- 3. Render the Details Panel ---
+    # Create a dynamic key based on current filters. If the user changes any input, 
+    # the key changes, forcing the dataframe to clear its row selection.
+    src_str = "".join(selected_sources)
+    col_str = "".join(search_columns)
+    dynamic_table_key = f"tbl_{search_term}_{selected_category}_{src_str}_{col_str}"
+    
     with top_dash_details:
-        if "concept_table" in st.session_state and len(st.session_state.concept_table.selection.rows) > 0:
-            selected_index = st.session_state.concept_table.selection.rows[0]
+        if dynamic_table_key in st.session_state and len(st.session_state[dynamic_table_key].selection.rows) > 0:
+            selected_index = st.session_state[dynamic_table_key].selection.rows[0]
             target_node = filtered_df.iloc[selected_index]
             
-            # Dynamically parse the Crosswalks string to make any embedded URLs clickable
+            # Dynamically parse the Crosswalks string
             crosswalks_raw = target_node.get("Crosswalks")
             crosswalks_html = "N/A"
             if pd.notna(crosswalks_raw) and str(crosswalks_raw).strip() != "":
-                # This regex finds http/https links and wraps them in styled HTML <a> tags
                 crosswalks_html = re.sub(
                     r'(https?://[^\s|<>"]+)', 
                     r'<a href="\1" target="_blank" style="color: #4da6ff; text-decoration: none;">\1</a>', 
                     str(crosswalks_raw)
                 )
+
+            # Fetch and Hyperlink Broader and Narrower Concepts
+            def create_search_links(labels):
+                if not labels: return "N/A"
+                links = []
+                for lbl in labels:
+                    # URL-encode the label (e.g., turns spaces into %20)
+                    encoded_lbl = urllib.parse.quote(lbl)
+                    # target="_self" forces the current window to navigate to the new URL
+                    links.append(f'<a href="?search={encoded_lbl}" target="_self" style="color: #4da6ff; text-decoration: none;">{lbl}</a>')
+                return " | ".join(links)
+
+            current_id = str(target_node.get("Concept_ID", ""))
+            parent_ids = [p.strip() for p in str(target_node.get("Parent_IDs", "")).split('|') if p.strip()]
             
+            # 1. Broader Concepts
+            broader_df = df[df['Concept_ID'].astype(str).isin(parent_ids)]
+            broader_labels = broader_df['Primary_Label'].dropna().tolist()
+            broader_str = create_search_links(broader_labels)
+            
+            # 2. Narrower Concepts
+            narrower_mask = df['Parent_IDs'].astype(str).apply(lambda x: current_id in [p.strip() for p in x.split('|') if p.strip()])
+            narrower_df = df[narrower_mask]
+            narrower_labels = narrower_df['Primary_Label'].dropna().tolist()
+            narrower_str = create_search_links(narrower_labels)
+
             html_table = (
                 f'<table style="width: 100%; border-collapse: separate; border-spacing: 0; border: none; font-size: 0.95em;">'
                 f'{table_row("Hierarchy Path", target_node.get("Hierarchy_Path"))}'
+                f'{table_row("Broader Concepts", broader_str)}'
+                f'{table_row("Narrower Concepts", narrower_str)}'
                 f'{table_row("CURIE", target_node.get("CURIE"))}'
                 f'{table_row("URI", target_node.get("URI"), is_link=True)}'
                 f'{table_row("Synonyms", target_node.get("Synonyms"))}'
                 f'{table_row("Description", target_node.get("Description"))}'
-                f'{table_row("Crosswalks", crosswalks_html)}' # Pass the pre-formatted HTML string here
+                f'{table_row("Crosswalks", crosswalks_html)}' 
                 f'{table_row("Concept Type", target_node.get("Concept_Type"))}'
                 f'</table>'
             )
@@ -273,7 +309,7 @@ def concept_search():
     st.divider()
 
     st.write(f"Showing **{len(filtered_df):,}** concepts (out of {len(df):,}).")
-    st.caption("Tip: Hover over the top right corner of the table to download the data, or click the **eye icon** to show/hide additional columns.")
+    st.caption("Tip: Hover over the top right corner of the table to download the data, or click the **eye icon** to show/hide additional columns. Check the box to see full concept details.")
     
     # --- 4. Render the Interactive Table ---
     default_columns = ['CURIE', 'Primary_Label', 'working_category', 'Hierarchy_Path', 'URI', 'Source_System']
@@ -284,13 +320,13 @@ def concept_search():
 
     st.dataframe(
         filtered_df, 
-        key="concept_table", 
+        key=dynamic_table_key,
         width="stretch", 
         hide_index=True, 
         column_order=default_columns, 
         column_config=col_config,
-        on_select="rerun",           # This tells Streamlit to instantly rerun the page when clicked
-        selection_mode="single-row"  # Restricts the user to selecting one concept at a time
+        on_select="rerun",           
+        selection_mode="single-row"  
     )
 
 def frequency_analyzer():
