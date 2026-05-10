@@ -164,3 +164,18 @@
 * **Context:** The Simple Standard for Sharing Ontology Mappings (SSSOM) requires strict provenance detailing the intellectual origin of a mapping. Initial scripts lacked the capacity to distinguish between native source assertions and pipeline-inferred hierarchies.
 * **Decision:** Expanded the Edge schema to 13 columns to include `Mapping_Provider`, `Author_ID`, and `Mapping_Tool`. Native Linked Open Data links assert the host institution's ROR ID as the provider.
 * **Reasoning:** Explicitly attributing native LOD links to their host institutions versus logging pipeline-inferred links (using `semapv:StructuralMatching` and the developer's ORCiD) eliminates data provenance gaps and ensures accountability for future harmonization.
+
+### 2026-05-09: Centralization of SSSOM Predicate Mapping
+* **Context:** Previously, individual extraction scripts hardcoded mapping dictionaries for relational edges, leading to maintenance debt and inconsistent predicate usage across different vocabularies.
+* **Decision:** Moved all predicate mapping to a centralized `GLOBAL_EDGE_MAPPING` dictionary within the central `ingest_schema_manager.py`.
+* **Reasoning:** This ensures all scripts inherit a unified mapping strategy. Native structural links are preserved while safely translating domain-specific properties into their SSSOM equivalents without requiring script rewrites.
+
+### 2026-05-09: Resolution of MADS/SKOS Redundancy (The "Double-Dip")
+* **Context:** The Library of Congress natively asserts external crosswalks twice: once using standard `skos:closeMatch` and again using their proprietary `mads:hasCloseExternalAuthority`, creating duplicate edge rows.
+* **Decision:** We updated the `GLOBAL_EDGE_MAPPING` dictionary to explicitly map MADS external authority properties to their SKOS equivalents during extraction.
+* **Reasoning:** By squashing the predicates into standard SKOS before writing, the centralized exact-signature deduplication engine recognizes them as identical assertions and silently drops the redundant MADS row, keeping the Bronze Layer clean.
+
+### 2026-05-09: SSSOM CURIE Fallback and Raw Data Preservation
+* **Context:** Encountered malformed crosswalk URIs (e.g., ending in `.html`) and unmatched external domains in sources like AFSET. Previously, the pipeline synthesized fake domain prefixes for unknown sources (e.g., `id.loc.gov:gf2014`).
+* **Decision:** We prioritize the "Raw Truth" principle for the Bronze Layer and will not clean dirty URLs at extraction. If an external source is not explicitly listed in `source_registry.csv`, the pipeline strictly passes the full URI into the `Object_CURIE` column rather than synthesizing a domain-based prefix.
+* **Reasoning:** This guarantees link resolvability in the application layer and defers data cleaning to the Silver Layer. Full URIs act as a safe fallback that SSSOM permits when formal prefixes are unavailable.
